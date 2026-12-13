@@ -1,0 +1,5 @@
+LIBRARY libfftw3-3.dll
+EXPORTS
+fftw_plan_dft_r2c_2d
+fftw_execute
+fftw_destroy_plan
