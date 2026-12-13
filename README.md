@@ -9,3 +9,5 @@ See `ASSIGNMENT.txt` for the algorithms and implementation notes.
 ## Assignment 2 — Ray Tracing
 
 [Part 1 (C++ ray tracer) and Part 2 (WebGL fragment shader)](Assignment2/README.md) are in the `Assignment2` directory.
+
+Run `build-assignment.bat raytrace Assignment2\Part1\scenes\scene1.txt scene1.png` to build the same C++ executable and render Assignment 2 Part 1 through the project's existing entry point. Running the build command without arguments performs the earlier image-processing assignment.
