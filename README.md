@@ -5,3 +5,7 @@ Built on [BasicOpenGL](https://github.com/OfirGiladBGU/BasicOpenGL).
 On Windows, run `build-assignment.bat` from the repository root with Visual Studio C++ Build Tools, Windows tar, and an OpenGL 4.3 driver. The script unpacks the bundled build dependencies on first run. It writes four PNG images and four comma-separated TXT files into the repository root.
 
 See `ASSIGNMENT.txt` for the algorithms and implementation notes.
+
+## Assignment 2 — Ray Tracing
+
+[Part 1 (C++ ray tracer) and Part 2 (WebGL fragment shader)](Assignment2/README.md) are in the `Assignment2` directory.
