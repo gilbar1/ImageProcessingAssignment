@@ -68,27 +68,9 @@ uniform int uNumLights;
 uniform Plane uPlane;
 
 vec3 checkerboardColor(vec3 rgbColor, vec3 hitPoint) {
-    // Checkerboard pattern
-    float scaleParameter = 2.0;
-    float checkerboard = 0.0;
-    if (hitPoint.x < 0.0) {
-    checkerboard += floor((0.5 - hitPoint.x) / scaleParameter);
-    }
-    else {
-    checkerboard += floor(hitPoint.x / scaleParameter);
-    }
-    if (hitPoint.z < 0.0) {
-    checkerboard += floor((0.5 - hitPoint.z) / scaleParameter);
-    }
-    else {
-    checkerboard += floor(hitPoint.z / scaleParameter);
-    }
-    checkerboard = (checkerboard * 0.5) - float(int(checkerboard * 0.5));
-    checkerboard *= 2.0;
-    if (checkerboard > 0.5) {
-    return 0.5 * rgbColor;
-    }
-    return rgbColor;
+    const float tileSize = 2.0;
+    vec2 cell = floor(hitPoint.xz / tileSize);
+    return mod(cell.x + cell.y, 2.0) == 0.0 ? rgbColor : 0.5 * rgbColor;
 }
 
 const float EPS = 0.0001;
