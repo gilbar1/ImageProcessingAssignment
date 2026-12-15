@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'Assignment2/Part1/**'
+      - 'Assignment2/OpenGL/**'
       - '.github/workflows/assignment2.yml'
   workflow_dispatch:
 permissions:
@@ -16,8 +17,8 @@ jobs:
         working-directory: Assignment2/Part1
     steps:
       - uses: actions/checkout@v5
-      - run: sudo apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- update -qq && sudo apt-get install -y libfftw3-dev
-      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SAMPLING=ON
+      - run: sudo apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- update -qq && sudo apt-get install -y libfftw3-dev libglfw3-dev xvfb xauth python3-pil
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SAMPLING=ON -DBUILD_OPENGL=ON
       - run: cmake --build build --parallel 2
       - name: Render and verify camera modes
         run: |
@@ -33,9 +34,24 @@ jobs:
         run: |
           build/sampling scenes/checkerboard.txt > bonus/output/report.txt
           cat bonus/output/report.txt
+      - name: Compare desktop GLSL and CPU results on Mesa
+        run: |
+          mkdir -p gpu
+          xvfb-run -a bash -ec 'for s in scenes/scene*.txt; do build/raygl "$s" "gpu/$(basename "$s" .txt).png"; done'
+          /usr/bin/python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageChops, ImageStat
+          for p in sorted(Path('output').glob('*.png')):
+              a, b = Image.open(p), Image.open(Path('gpu')/p.name)
+              assert a.size == b.size == (1000, 1000)
+              mae = sum(ImageStat.Stat(ImageChops.difference(a,b)).mean)/3
+              print(p.name, 'CPU vs GL MAE', round(mae,4))
+              assert mae < 3, p
+          PY
       - uses: actions/upload-artifact@v5
         with:
           name: assignment2-results
           path: |
+            Assignment2/Part1/gpu
             Assignment2/Part1/output
             Assignment2/Part1/bonus/output

@@ -14,7 +14,8 @@ inline int dimension(std::string_view text) {
 }
 
 // Both executables pass their arguments starting at the scene path.
-inline void renderFile(int count, char** args) {
+template<class Renderer>
+inline void renderFile(int count, char** args, Renderer renderer) {
     if (count<2) throw std::runtime_error("Expected scene.txt output.png [fixed] [--size W H] [--diffuse-only]");
     auto scene=readScene(args[0]);
     bool fixed=false;
@@ -29,6 +30,12 @@ inline void renderFile(int count, char** args) {
         } else throw std::runtime_error("Invalid or incomplete option: "+std::string(option));
     }
     auto screen=fixed ? fixedScreen() : freeScreen(scene);
-    save(args[1],render(scene,screen,width,height),width,height);
+    save(args[1],renderer(scene,screen,width,height),width,height);
+}
+
+inline void renderFile(int count, char** args) {
+    renderFile(count,args,[](const Scene& scene, Screen screen, int w, int h) {
+        return render(scene,screen,w,h);
+    });
 }
 }
