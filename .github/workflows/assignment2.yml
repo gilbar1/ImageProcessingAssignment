@@ -22,36 +22,37 @@ jobs:
       - run: cmake --build build --parallel 2
       - name: Render and verify camera modes
         run: |
-          mkdir -p output bonus/output
+          mkdir -p results/output results/bonus/output
           for scene in scenes/scene*.txt; do
-            build/raytracer "$scene" "output/$(basename "$scene" .txt).png"
+            build/raytracer "$scene" "results/output/$(basename "$scene" .txt).png"
           done
           build/raytracer scenes/scene1.txt build/fixed.png fixed
-          cmp output/scene1.png build/fixed.png
+          cmp results/output/scene1.png build/fixed.png
           build/raytracer scenes/scene1.txt build/small.png --size 320 180 --diffuse-only
           if build/raytracer scenes/scene1.txt build/bad.png --size 0 100; then exit 1; fi
       - name: Measure sampling and reconstruction
         run: |
-          build/sampling scenes/checkerboard.txt > bonus/output/report.txt
-          cat bonus/output/report.txt
+          build/sampling scenes/checkerboard.txt results/bonus/output > results/bonus/output/report.txt
+          cat results/bonus/output/report.txt
       - name: Compare desktop GLSL and CPU results on Mesa
         run: |
-          mkdir -p gpu
-          xvfb-run -a bash -ec 'for s in scenes/scene*.txt; do build/raygl "$s" "gpu/$(basename "$s" .txt).png"; done'
+          mkdir -p results/gpu
+          xvfb-run -a bash -ec 'for s in scenes/scene*.txt; do build/raygl "$s" "results/gpu/$(basename "$s" .txt).png"; done'
           /usr/bin/python3 - <<'PY'
           from pathlib import Path
           from PIL import Image, ImageChops, ImageStat
-          for p in sorted(Path('output').glob('*.png')):
-              a, b = Image.open(p), Image.open(Path('gpu')/p.name)
+          for p in sorted(Path('results/output').glob('*.png')):
+              a, b = Image.open(p), Image.open(Path('results/gpu')/p.name)
               assert a.size == b.size == (1000, 1000)
               mae = sum(ImageStat.Stat(ImageChops.difference(a,b)).mean)/3
               print(p.name, 'CPU vs GL MAE', round(mae,4))
-              assert mae < 3, p
+              assert mae < 1, p
+              saved = Image.open(Path('output')/p.name)
+              assert sum(ImageStat.Stat(ImageChops.difference(a,saved)).mean)/3 < 0.1, p
+          assert len(list(Path('results/output').glob('*.png'))) == 9
+          assert len(list(Path('results/bonus/output').glob('*.png'))) == 9
           PY
       - uses: actions/upload-artifact@v5
         with:
           name: assignment2-results
-          path: |
-            Assignment2/Part1/gpu
-            Assignment2/Part1/output
-            Assignment2/Part1/bonus/output
+          path: Assignment2/Part1/results

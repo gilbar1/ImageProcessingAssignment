@@ -1,6 +1,6 @@
 #include "render.hpp"
 #include <filesystem>
-#include <cstdlib>
+#include <new>
 #include <fftw3.h>
 
 #include <cmath>
@@ -27,8 +27,9 @@ static Spectrum fft2(const Image& img, int N) {
     int W = N / 2 + 1;
     std::vector<double> in(img);
     fftw_complex* out = fftw_alloc_complex(size_t(N) * W);
+    if (!out) throw std::bad_alloc();
     fftw_plan plan = fftw_plan_dft_r2c_2d(N, N, in.data(), out, FFTW_ESTIMATE);
-    if (!plan) throw std::runtime_error("FFTW plan creation failed");
+    if (!plan) { fftw_free(out); throw std::runtime_error("FFTW plan creation failed"); }
     fftw_execute(plan);
     Spectrum s(size_t(N) * W);
     for (size_t k = 0; k < s.size(); ++k) s[k] = {out[k][0], out[k][1]};
@@ -40,10 +41,11 @@ static Spectrum fft2(const Image& img, int N) {
 static Image ifft2(const Spectrum& s, int N) {
     int W = N / 2 + 1;
     fftw_complex* in = fftw_alloc_complex(size_t(N) * W);
+    if (!in) throw std::bad_alloc();
     for (size_t k = 0; k < s.size(); ++k) { in[k][0] = s[k].real(); in[k][1] = s[k].imag(); }
     Image out(size_t(N) * N);
     fftw_plan plan = fftw_plan_dft_c2r_2d(N, N, in, out.data(), FFTW_ESTIMATE);
-    if (!plan) throw std::runtime_error("FFTW plan creation failed");
+    if (!plan) { fftw_free(in); throw std::runtime_error("FFTW plan creation failed"); }
     fftw_execute(plan);
     fftw_destroy_plan(plan);
     fftw_free(in);
@@ -240,7 +242,7 @@ int main(int argc, char** argv) try {
         std::printf("  %5d -> %8d rays : RMSE %.4f%s\n", n, n * n, rmse(reconstruct(f, n, denseN), dense),
                     n == nyquistN ? "   <- Nyquist rate" : (n < 2 * f0 ? "   (below 2*f0)" : ""));
     }
-    std::printf("\nImages written to %s\n", outDir.c_str());
+
     return 0;
 }
 catch (const std::exception& error) {

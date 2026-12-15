@@ -1,0 +1,30 @@
+Checkerboard square size (scaleParameter): 0.250
+Dense render: 1024 x 1024 = 1048576 rays
+Fundamental frequency f0      : 8 cycles/image
+Max significant frequency     : 72 cycles/image (threshold 10% of peak)
+Nyquist sampling rate (>2fmax): 146 samples/image side -> 21316 rays
+Under-sampled rate (<2f0)     : 12 samples/image side -> 144 rays
+
+RMSE vs dense render:
+  Nyquist-rate reconstruction      : 0.0992
+  under-sampled reconstruction     : 0.3522
+RMSE vs dense band-limited to the same band:
+  Nyquist-rate reconstruction      : 0.0710
+  under-sampled reconstruction     : 0.2490
+
+Strongest (fundamental) peak, magnitude normalized by #samples:
+  dense   at (8,8) : 0.1009
+  Resampled strongest axis bin: 8
+  Nyquist at (8,8) : 0.1009
+  under-sampled      : strongest peak at 4 cycles/image (aliased; true f0 = 8)
+
+Sampling-rate sweep (samples per side -> rays, RMSE of reconstruction vs dense):
+     12 ->      144 rays : RMSE 0.3522   (below 2*f0)
+     16 ->      256 rays : RMSE 0.2490
+     32 ->     1024 rays : RMSE 0.1532
+     74 ->     5476 rays : RMSE 0.1533
+    146 ->    21316 rays : RMSE 0.0992   <- Nyquist rate
+    292 ->    85264 rays : RMSE 0.0749
+    584 ->   341056 rays : RMSE 0.0546
+
+Images written to bonus/output
