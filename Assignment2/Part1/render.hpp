@@ -41,9 +41,10 @@ inline double checker(Vec p,double tile) {
 }
 inline Vec shade(const Scene& scene, const Hit& hit, Vec incident, double tile) {
     const Record& material=hit.object->color;
-    Vec result=product(scene.ambient,material.xyz);
     Vec n=dot(hit.normal,incident)>0 ? hit.normal*(-1) : hit.normal;
     double pattern=hit.object->geometry.w<=0 ? checker(hit.point,tile) : 1;
+    // Match the sample images by tinting ambient and diffuse together.
+    Vec result=product(scene.ambient,material.xyz)*(scene.diffuseOnly ? 1.0 : pattern);
     for (const Light& light: scene.lights) {
         Vec toward=light.direction.xyz*(-1);
         double limit=infinity;
@@ -87,6 +88,9 @@ inline Vec trace(const Scene& scene, Ray ray, double tile=0.5, int depth=0) {
 }
 inline std::vector<unsigned char> render(const Scene& scene, Screen screen, int width, int height, double tile=0.5) {
     std::vector<unsigned char> image(size_t(width)*height*3);
+#ifdef _OPENMP
+    #pragma omp parallel for schedule(dynamic, 4)
+#endif
     for (int y=0;y<height;++y) {
         for (int x=0;x<width;++x) {
             Vec rgb=trace(scene,cameraRay(scene.eye.xyz,screen,x,y,width,height),tile);

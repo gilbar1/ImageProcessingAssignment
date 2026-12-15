@@ -1,3 +1,7 @@
-Part1/build/
+Part1/build*/
+Part1/*.exe
 *.obj
 __pycache__/
+Part1/raytracer
+Part1/sampling
+Part2/node_modules/
