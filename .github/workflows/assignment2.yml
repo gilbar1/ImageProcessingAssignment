@@ -9,14 +9,14 @@ permissions:
   contents: read
 jobs:
   render:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
       run:
         working-directory: Assignment2/Part1
     steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y libfftw3-dev
+      - uses: actions/checkout@v5
+      - run: sudo apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- update -qq && sudo apt-get install -y libfftw3-dev
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SAMPLING=ON
       - run: cmake --build build --parallel 2
       - name: Render and verify camera modes
@@ -33,7 +33,7 @@ jobs:
         run: |
           build/sampling scenes/checkerboard.txt > bonus/output/report.txt
           cat bonus/output/report.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: assignment2-results
           path: |
