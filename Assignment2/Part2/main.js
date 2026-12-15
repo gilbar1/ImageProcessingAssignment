@@ -133,6 +133,9 @@ const spheres = [
 ];
 
 window.addEventListener("keydown", (e) => {
+    if (e.code === "KeyP" && !e.repeat) {
+        paused = !paused;
+    }
     keysPressed[e.code] = true;
 })
 
@@ -316,7 +319,6 @@ async function main() {
         
         time *= 0.001; // convert to seconds
         updateFPS();
-        keysPressed["KeyP"] ? paused = !paused : null;
 
 
         updateCam(0.016); // assuming ~60fps, for simplicity

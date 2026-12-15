@@ -23,6 +23,7 @@ struct Light { Record direction, spot; Vec intensity; };
 struct Scene {
     Record eye, up, forward;
     Vec ambient;
+    bool diffuseOnly=false;
     std::vector<Object> objects;
     std::vector<Light> lights;
 };

@@ -68,27 +68,9 @@ uniform int uNumLights;
 uniform Plane uPlane;
 
 vec3 checkerboardColor(vec3 rgbColor, vec3 hitPoint) {
-    // Checkerboard pattern
-    float scaleParameter = 2.0;
-    float checkerboard = 0.0;
-    if (hitPoint.x < 0.0) {
-    checkerboard += floor((0.5 - hitPoint.x) / scaleParameter);
-    }
-    else {
-    checkerboard += floor(hitPoint.x / scaleParameter);
-    }
-    if (hitPoint.z < 0.0) {
-    checkerboard += floor((0.5 - hitPoint.z) / scaleParameter);
-    }
-    else {
-    checkerboard += floor(hitPoint.z / scaleParameter);
-    }
-    checkerboard = (checkerboard * 0.5) - float(int(checkerboard * 0.5));
-    checkerboard *= 2.0;
-    if (checkerboard > 0.5) {
-    return 0.5 * rgbColor;
-    }
-    return rgbColor;
+    const float tileSize = 2.0;
+    vec2 cell = floor(hitPoint.xz / tileSize);
+    return mod(cell.x + cell.y, 2.0) == 0.0 ? rgbColor : 0.5 * rgbColor;
 }
 
 const float EPS = 0.0001;
@@ -141,9 +123,25 @@ HitInfo intersectScene(vec3 origin, vec3 dir) {
     return hit;
 }
 
+// Shadow rays only need the first blocker before the light.
+bool inShadow(vec3 point, vec3 toward, float limit) {
+    vec3 origin = point + EPS * toward;
+    float end = limit - EPS;
+    for (int i = 0; i < uNumSpheres; ++i) {
+        vec2 roots;
+        if (!sphereRoots(origin, toward, uSpheres[i], roots)) continue;
+        float t = roots.x > EPS ? roots.x : roots.y;
+        if (t > EPS && t < end) return true;
+    }
+    float denom = dot(uPlane.normal, toward);
+    if (abs(denom) < 1e-7) return false;
+    float t = dot(uPlane.point - origin, uPlane.normal) / denom;
+    return t > EPS && t < end;
+}
+
 vec3 phong(HitInfo hit) {
-    vec3 color = uAmbient * hit.baseColor;
     vec3 diffuseColor = hit.sphereIndex < 0 ? checkerboardColor(hit.baseColor, hit.hitPoint) : hit.baseColor;
+    vec3 color = uAmbient * diffuseColor;
     vec3 normal = faceforward(hit.normal, hit.rayDir, hit.normal);
     for (int i = 0; i < uNumLights; ++i) {
         Light light = uLights[i];
@@ -158,8 +156,7 @@ vec3 phong(HitInfo hit) {
         }
         float diffuse = dot(toward, normal);
         if (diffuse <= 0.0) continue;
-        HitInfo blocker = intersectScene(hit.hitPoint + EPS * toward, toward);
-        if (blocker.t < limit - EPS) continue;
+        if (inShadow(hit.hitPoint, toward, limit)) continue;
         float specular = pow(max(dot(reflect(-toward, normal), -hit.rayDir), 0.0), light.shininess);
         color += light.color * (diffuse * diffuseColor + vec3(0.7 * specular));
     }

@@ -1,71 +1,67 @@
-# Assignment 2 - Ray tracing
+# Assignment 2 — Ray tracing
 
-## Part 1 � C++
+[Implementation and validation](EXPLANATION.md) · [Nine CPU renders](Part1/output) · [Sampling report](Part1/bonus/output/report.txt)
 
-The repository's original `build-assignment.bat` also builds the Part 1 renderer into its existing `bin/assignment.exe`. From the repository root, run `build-assignment.bat raytrace Assignment2\Part1\scenes\scene1.txt scene1.png`. The normal `build-assignment.bat` command still runs the earlier image-processing program. The `raytrace` argument selects CPU ray tracing in the existing C++ entry point before the previous OpenGL image-processing setup. The standalone instructions below remain available when working directly inside `Assignment2/Part1`.
+| Target | Purpose |
+|---|---|
+| Part1 / raytracer | Required manual C++17 ray tracing and stb PNG output |
+| Part2 | Required interactive WebGL2 fragment shader |
+| OpenGL / raygl | Additional desktop OpenGL 3.3 renderer for the same text scenes |
+| Part1 / sampling | FFTW sampling and reconstruction experiment |
 
-From an **x64 Native Tools Command Prompt for Visual Studio**, open `Part1` and run:
+## Windows
 
-```bat
-build.cmd
+From an x64 Native Tools Command Prompt in **Assignment2/Part1**, run the CPU renderer and optional FFTW experiment.
+
+~~~bat
+build.cmd bonus
 build\raytracer.exe scenes\scene1.txt scene1.png
 build\raytracer.exe scenes\scene1.txt fixed.png fixed
-```
+build\sampling.exe scenes\checkerboard.txt results\bonus
+~~~
 
-The default camera uses the scene's eye, up and forward records and its screen distance and dimensions. The optional fixed mode uses the square at z = 0. The image is 1000 x 1000 RGB pixels. Use any of the nine supplied scene files. On Linux or macOS the core renderer can also be built with a C++17 compiler:
+The bonus build downloads the BasicOpenGL double precision DLL and verifies its SHA-256. For offline use place libfftw3-3.dll in build first. Use build.cmd without bonus for the CPU renderer alone.
 
-```sh
-c++ -std=c++17 -O2 -Iinclude main.cpp stb_image_write.cpp -o raytracer
-./raytracer scenes/scene6.txt scene6.png
-```
+For desktop OpenGL run these commands in the same directory with Visual Studio x64 and CMake installed.
 
-### Sampling bonus
+~~~bat
+cmake -S . -B build-gl -A x64 -DBUILD_OPENGL=ON
+cmake --build build-gl --config Release
+build-gl\Release\raygl.exe scenes\scene6.txt glass.png --size 1000 1000
+~~~
 
-From `Part1`:
+The CMake target extracts the course GLAD and GLFW dependencies into the build directory. Keep OpenGL/trace.frag in the source checkout. The shader is loaded at runtime.
 
-```bat
-build.cmd bonus
-build\sampling.exe scenes\checkerboard.txt
-```
+The original repository entry point also accepts the renderer options. From the repository root run the following command. Running the batch file without arguments starts the original image processing program.
 
-The bonus build uses the x64 double-precision FFTW DLL distributed by BasicOpenGL. It downloads the DLL on first use and checks its SHA-256. For offline builds, place the course's `lib/windows/libfftw3-3.dll` in `Part1/build` before running the command. On Linux/macOS with FFTW3 installed, compile `sampling.cpp` and `stb_image_write.cpp` with `-Iinclude -lfftw3`.
+~~~bat
+build-assignment.bat raytrace Assignment2\Part1\scenes\scene1.txt scene1.png
+~~~
 
-The experiment uses a front-facing checkerboard, tile width 0.125, and one primary ray per pixel. It writes the pilot and resampled RGB images and their centered log-magnitude spectra. The measured cutoff is the largest absolute axis frequency whose magnitude exceeds 1% of the strongest non-DC coefficient. The threshold makes the numerical bandwidth definition reproducible. A discontinuous ideal checkerboard has unbounded bandwidth. A finite pilot only estimates the frequencies resolved on its grid.
+## Linux
 
-| Measurement | Pilot | Resampled |
-|---|---:|---:|
-| Samples per axis | 256 | 241 |
-| Primary rays | 65,536 | 58,081 |
-| Highest retained axis frequency (cycles across the field) | 120 | 120 |
-| Normalized amplitude at (8, 8) | 0.0457419 | 0.0455968 |
+From **Assignment2/Part1**, with CMake, a C++17 compiler, libfftw3-dev and libglfw3-dev installed, run the following commands.
 
-The measured Nyquist bound is 240 samples per axis. Using 241 exceeds it. The dominant checkerboard component changes by about 0.32%. Sampling from scratch with the new grid also changes the placement of samples next to square edges.
+~~~sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_OPENGL=ON -DBUILD_SAMPLING=ON
+cmake --build build --parallel
+build/raytracer scenes/scene1.txt cpu.png
+build/raygl scenes/scene1.txt gl.png
+build/sampling scenes/checkerboard.txt results/bonus
+~~~
 
-## Part 2 � WebGL2
+Both CMake options default to OFF. The CPU build uses OpenMP when available. Desktop GL needs a display and an OpenGL 3.3 implementation. On headless Linux use xvfb-run -a before the raygl command with Mesa installed.
 
-From `Part2`, run `python -m http.server 8080` and open http://127.0.0.1:8080/. The starter page loads gl-matrix 3.4.3 from unpkg. Click the canvas to capture the mouse. Use WASD, Space, Shift and the mouse to move. P controls scene animation.
+Both renderers accept scene and output paths followed by optional arguments in any order.
 
-## Source and changes
+- `fixed` selects the phase 1 screen. The default uses the free camera.
+- `--size W H` sets the pixel grid. The default is 1000 × 1000. The scene controls the world-space screen dimensions.
+- `--diffuse-only` applies the checker to diffuse light alone as described on page 3. The default also scales ambient to match the sample images.
 
-- The repository root's `src/main.cpp` routes `raytrace scene.txt output.png [fixed]` into the Part 1 renderer. The root `build-assignment.bat` compiles the stb PNG writer and forwards arguments to the existing `assignment.exe`. Running it without arguments keeps the original image-processing entry point.
+## Interactive WebGL2
 
-- Part 1 uses BasicOpenGL's stb PNG header and its writer implementation. The CPU renderer has its own entry point and needs no OpenGL context. Source: https://github.com/OfirGiladBGU/BasicOpenGL
-- `Part1/raytracer.hpp` defines the scene records and implements parsing, pixel-center rays and ray/object intersections.
-- `Part1/render.hpp` implements the free camera, nearest-hit selection, Phong shading, bounded spotlight visibility, checkerboard diffuse modulation and secondary rays. Mirror and glass surfaces take the outgoing ray's color. Crossing an entire glass sphere consumes one of the five secondary steps.
-- `Part1/main.cpp` selects the camera and writes the image. `sampling.cpp` implements the separate FFTW experiment. `build.cmd` and `fftw.def` support Windows builds.
-- Part 2 uses the course WebGL project. In `shaders/raytracer.frag`, `intersectScene` selects the nearest sphere or plane and `scaleUV` corrects for aspect ratio. `phong` evaluates the direct light and shadow rays. `calcColor` follows up to five mirror or glass events iteratively. `main` renders the scene in place of the starter UV gradient. Source: https://github.com/yachilT/WebGL-Raytracer
+From **Assignment2/Part2** run `python -m http.server 8080` and open [the viewer](http://127.0.0.1:8080/). The starter HTML loads gl-matrix 3.4.3 from unpkg. Click the canvas, move with WASD, use Space/Shift for vertical motion and the mouse to look around. Press P once to start or pause animation. Escape releases the pointer.
 
-## Alignment with course material
+## Sources
 
-- PS 3 slides 32-42 and 07-3DTrans pages 28-29 introduce cross products and an orthonormal basis. `freeScreen` builds right from `forward x up` and screen up from `right x forward`. These vectors correspond to the camera basis in 08-Projections pages 6-13.
-- PS 4 slides 3-11 and 19-22 derive sphere and plane intersections and rays through pixels. `cameraRay` takes each pixel center and maps it to a world-space screen point. `scaleUV` does the corresponding viewport scaling in the fragment shader.
-- PS 4 slides 24-40 define ambient, diffuse, specular, shadows and secondary reflection rays. `shade` and `phong` implement these terms. The WebGL application supplies `uAmbient` explicitly as `(0.1, 0.1, 0.1)`.
-- PS 5 slides 3-5 describe the fragment shader's inputs, uniforms and output, and forbid recursive function calls. `calcColor` uses a bounded loop for reflection and refraction.
-- 05-RenderPipeline and 06-2DTrans describe coordinate spaces and projection. The CPU program maps pixel centers back to world-space rays. The WebGL program rasterizes a full-screen quad and traces one ray per fragment.
-
-## Validation
-
-The CPU renderer produced all nine supplied scenes. The sphere test checked central and missed rays. Additional checks covered the nearest hit, parallel planes, a transparent sphere's two interfaces, depth cutoff, spotlight cone, shadows and occluders behind a spotlight. RGB values differed from the supplied images by mean absolute channel errors between 0.22 and 11.18 on the 0-255 scale. In scene1, a dark plane pixel at (20,20) was (0,89,77) versus reference (0,63,38). The difference matches half of the plane's ambient contribution. The implementation applies the stated factor 0.5 to diffuse lighting on dark tiles.
-
-The fragment shader was compiled, linked and rendered using Chrome WebGL2. The offline browser test provided gl-matrix 3.4.4 locally; the distributed starter still requests its original 3.4.3 CDN dependency.
-
+[BasicOpenGL](https://github.com/OfirGiladBGU/BasicOpenGL) provides the course dependencies. [WebGL-Raytracer](https://github.com/yachilT/WebGL-Raytracer) provides the interactive starter. The desktop fragment shader builds on the repository's existing OpenGL validation branch.

@@ -3,3 +3,6 @@ EXPORTS
 fftw_plan_dft_r2c_2d
 fftw_execute
 fftw_destroy_plan
+fftw_plan_dft_c2r_2d
+fftw_alloc_complex
+fftw_free

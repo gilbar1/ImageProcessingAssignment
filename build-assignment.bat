@@ -11,7 +11,7 @@ if errorlevel 1 exit /b 1
 for %%f in (glfwInit glfwTerminate glfwWindowHint glfwCreateWindow glfwDestroyWindow glfwMakeContextCurrent glfwGetProcAddress) do >>bin\glfw.def echo %%f
 lib /nologo /def:bin\glfw.def /machine:x64 /out:bin\glfw3.lib
 if errorlevel 1 exit /b 1
-cl /nologo /EHsc /std:c++17 /O2 /Iinclude /Isrc src\main.cpp src\Shader.cpp src\Debugger.cpp src\glad.c Assignment2\Part1\stb_image_write.cpp bin\glfw3.lib /Fo:bin\ /Fe:bin\assignment.exe
+cl /nologo /EHsc /std:c++17 /O2 /openmp /Iinclude /Isrc src\main.cpp src\Shader.cpp src\Debugger.cpp src\glad.c Assignment2\Part1\stb_image_write.cpp bin\glfw3.lib /Fo:bin\ /Fe:bin\assignment.exe
 if errorlevel 1 exit /b 1
 copy /y lib\windows\glfw3.dll bin\glfw3.dll >nul
 bin\assignment.exe %*

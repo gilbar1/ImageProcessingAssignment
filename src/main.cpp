@@ -14,7 +14,7 @@
 
 using Byte = unsigned char;
 #include "gl_image_processing.h"
-#include "../Assignment2/Part1/render.hpp"
+#include "../Assignment2/Part1/cli.hpp"
 template<class T> void release(T* p) { if (p) p->Release(); }
 void check(HRESULT h) { if (FAILED(h)) throw std::runtime_error("Windows Imaging Component failed"); }
 
@@ -71,15 +71,9 @@ void csv(const char* filename, const std::vector<Byte>& values) {
 
 int main(int argc, char** argv) {
     if (argc > 1) {
-        if (std::string(argv[1]) != "raytrace" || (argc != 4 && argc != 5) ||
-            (argc == 5 && std::string(argv[4]) != "fixed")) {
-            std::cerr << "Usage: assignment.exe raytrace scene.txt output.png [fixed]\n";
-            return 1;
-        }
         try {
-            const auto scene = rt::readScene(argv[2]);
-            const auto screen = argc == 5 ? rt::fixedScreen() : rt::freeScreen(scene);
-            rt::save(argv[3], rt::render(scene, screen, 1000, 1000), 1000, 1000);
+            if (std::string(argv[1])!="raytrace") throw std::runtime_error("Expected raytrace");
+            rt::renderFile(argc-2,argv+2);
             return 0;
         } catch (const std::exception& e) {
             std::cerr << e.what() << '\n';
