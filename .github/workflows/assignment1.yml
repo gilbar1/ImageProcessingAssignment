@@ -1,0 +1,36 @@
+name: Assignment 1 compute validation
+on:
+  push:
+    paths:
+      - 'src/**'
+      - 'include/stb/**'
+      - 'image_compute.glsl'
+      - 'CMakeLists.txt'
+      - 'build-assignment.bat'
+      - 'tests/**'
+      - '.github/workflows/assignment1.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'include/stb/**'
+      - 'image_compute.glsl'
+      - 'CMakeLists.txt'
+      - 'build-assignment.bat'
+      - 'tests/**'
+      - '.github/workflows/assignment1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compute:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -qq && sudo apt-get install -y libglfw3-dev xvfb xauth python3-pil
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+      - run: cmake --build build --parallel 2
+      # CI has no discrete GPU. Mesa executes the exact OpenGL compute program.
+      - run: xvfb-run -a /usr/bin/python3 tests/validate_assignment1.py build/assignment1

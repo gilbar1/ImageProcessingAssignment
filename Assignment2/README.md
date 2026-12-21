@@ -32,7 +32,7 @@ build-gl\Release\raygl.exe scenes\scene6.txt glass.png --size 1000 1000
 
 The CMake target extracts the course GLAD and GLFW dependencies into the build directory. Keep OpenGL/trace.frag in the source checkout. The shader is loaded at runtime.
 
-The original repository entry point also accepts the renderer options. From the repository root run the following command. Running the batch file without arguments starts the original image processing program.
+The root batch script also accepts the renderer options and delegates them to this independent CPU executable. From the repository root run the following command. Running the batch file without arguments builds and runs Assignment 1.
 
 ~~~bat
 build-assignment.bat raytrace Assignment2\Part1\scenes\scene1.txt scene1.png

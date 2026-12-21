@@ -24,7 +24,12 @@ class Shader
         unsigned int m_RendererID;
         std::unordered_map<std::string, int> m_UniformLocationCache;
     public:
+        // Keep the original graphics constructor and add a compute alternative.
         Shader(const std::string& filepath);
+        enum class Stage { Compute };
+        Shader(const std::string& filepath, Stage stage);
+        Shader(const Shader&) = delete;
+        Shader& operator=(const Shader&) = delete;
         ~Shader();
 
         void Bind() const;

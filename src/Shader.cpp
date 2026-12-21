@@ -8,6 +8,34 @@ Shader::Shader(const std::string& filepath)
     m_RendererID = CreateShader(source.VertexSource, source.FragmentSource);
 }
 
+// Extension of the lecturer's Shader class: one compute stage instead of
+// the original vertex + fragment pair. Bind() and uniforms work exactly as before.
+Shader::Shader(const std::string& filepath, Stage)
+    : m_Filepath(filepath), m_RendererID(0)
+{
+    std::ifstream stream(filepath);
+    if (!stream) throw std::runtime_error("Cannot open compute shader: " + filepath);
+    std::stringstream source;
+    source << stream.rdbuf();
+    constexpr unsigned int computeShader = 0x91B9; // GL_COMPUTE_SHADER, OpenGL 4.3
+    const unsigned int shader = CompileShader(computeShader, source.str());
+    if (!shader) throw std::runtime_error("Cannot compile compute shader: " + filepath);
+
+    m_RendererID = glCreateProgram();
+    glAttachShader(m_RendererID, shader);
+    glLinkProgram(m_RendererID);
+    glDeleteShader(shader);
+    int linked = GL_FALSE;
+    glGetProgramiv(m_RendererID, GL_LINK_STATUS, &linked);
+    if (!linked) {
+        char log[2048] = {};
+        glGetProgramInfoLog(m_RendererID, sizeof(log), nullptr, log);
+        glDeleteProgram(m_RendererID);
+        m_RendererID = 0;
+        throw std::runtime_error("Compute link failed: " + filepath + "\n" + log);
+    }
+}
+
 Shader::~Shader()
 {
     GLCall(glDeleteProgram(m_RendererID));
@@ -63,7 +91,7 @@ unsigned int Shader::CompileShader(unsigned int type, const std::string& source)
         GLCall(glGetShaderiv(id, GL_INFO_LOG_LENGTH, &length));
         char* message = (char*) alloca(length * sizeof(char));
         GLCall(glGetShaderInfoLog(id, length, &length, message));
-        std::cout << "Failed to compile " << (type == GL_VERTEX_SHADER ? "vertex" : "fragment") << " shader" << std::endl;
+        std::cout << "Failed to compile " << (type == GL_VERTEX_SHADER ? "vertex" : type == GL_FRAGMENT_SHADER ? "fragment" : "compute") << " shader" << std::endl;
         std::cout << message << std::endl;
         GLCall(glDeleteShader(id));
         return 0;
