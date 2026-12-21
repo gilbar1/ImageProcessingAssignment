@@ -1,0 +1,10 @@
+/bin/
+/build*/
+/lib/
+/include/GLFW/
+/include/glad/
+/include/glm/
+/include/KHR/
+/validation-results/
+__pycache__/
+*.obj

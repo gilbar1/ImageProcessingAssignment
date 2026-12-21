@@ -1,26 +1,43 @@
-Assignment 1 — Image Processing
+Assignment 1 — unified GPU compute pipeline
 
-Build on Windows: run build-assignment.bat from the repository directory.
-Requires Visual Studio C++ Build Tools and an OpenGL 4.3 driver.
-The script builds the assignment using BasicOpenGL's GLFW and GLAD and writes
-the four PNG and four TXT files into the repository directory.
+Start with src/main.cpp and ASSIGNMENT1_GUIDE_HE.md.
 
-src/main.cpp: loads Lenna as RGBA using WIC, dispatches each filter, and writes
-the grayscale PNGs and comma-separated debug values. The grayscale debug file
-uses 16 levels; Canny and Halftone debug use 0/1.
+src/image_io.h uses the lecturer's stb libraries to decode RGBA input, encode
+single-channel PNG output and write comma-separated debug values. WIC and COM
+are no longer used. The algorithms themselves run in image_compute.glsl.
 
-src/gl_image_processing.h: creates a GLFW core context, loads OpenGL with
-GLAD and transfers pixels. For rendering, it uses the engine's Shader class.
-src/res/shaders/image_processing.shader contains the vertex stage and the
-fragment stage. The fragment shader reads exact texels, averages RGB, and
-implements the 2 by 2 halftone pattern. Shader.cpp checks file and link errors.
+src/gl_image_processing.h creates the GLFW OpenGL 4.3 context and uses the course
+Shader class. Every filter uses the same upload -> dispatch -> readback path.
+There is one GPU invocation per filter. No parallelization or performance tuning
+was added. The program compiles the shader once when constructing its owner.
 
-image_compute.glsl: Canny applies separable Gaussian smoothing, Sobel gradients,
-non-maximum suppression, two thresholds, and hysteresis using a queue.
-Floyd–Steinberg quantizes to 16 levels and distributes rounding error to
-unprocessed neighbors. The scan alternates direction by row and mirrors the weights. At borders the remaining neighbors share it equally.
-Each compute dispatch uses one invocation to retain the original processing order.
+image_compute.glsl provides grayscale, halftone, Floyd-Steinberg and Canny.
+Canny is split into named functions for Gaussian smoothing, Sobel gradients,
+non-maximum suppression, double thresholding and queue-based hysteresis.
+The original Gaussian weights, angle bins, thresholds and two-pixel border stay.
+Floyd-Steinberg keeps 16 levels, serpentine scanning and equal error sharing at
+incomplete boundaries. Its floating-point expression order remains unchanged.
 
-Verified on Lenna: Grayscale, Canny and Floyd–Steinberg are 256 by 256;
-Halftone is 512 by 512. The first six generated files matched the prior
-implementation byte for byte. Floyd-Steinberg changed with the new scan order.
+Output contracts for the supplied 256x256 Lenna input
+Grayscale.png       256x256, intensity 0..255       Grayscale.txt       0..15
+Haftone.png         512x512, intensity 0 or 255     Halftone.txt        0 or 1
+FloyedSteinberg.png 256x256, intensity 17*level     FloyedSteinberg.txt 0..15
+Canny.png           256x256, intensity 0 or 255     Canny.txt           0 or 1
+
+Each TXT file is one comma-separated sequence with no spaces or trailing comma.
+Grayscale TXT quantization does not modify the array passed to the other filters.
+PNG pixels and TXT bytes are compared to the committed original outputs by
+python tests/validate_assignment1.py bin/assignment.exe
+PNG binary compression can differ because the encoder changed from WIC to stb.
+
+Preserved course infrastructure
+src/glad.c, Debugger.cpp and Debugger.h are unchanged. Shader.h/Shader.cpp retain
+their graphics API and gain a compute constructor. stb files were copied verbatim
+from OfirGiladBGU/BasicOpenGL revision 165bc2e2b92f8a0fc366ab201e828861cbacceb4.
+Only our obsolete image_processing.shader was removed. Assignment 2 is unchanged.
+
+Performance
+The algorithms use O(N) work and O(N) memory for N input pixels. This readable GPU
+version intentionally uses one invocation, including for grayscale and halftone.
+Performance remains part of the assignment rubric; no performance score or GPU
+speedup is claimed. The printed elapsed time includes setup and disk I/O.
